@@ -17,6 +17,10 @@ inference-onnx = "python scripts/inference_onnx.py"
 python = "3.11.*"
 numpy = ">=2.4.6,<3"
 pandas = ">=3.0.6,<4"
+pydantic = ">=2.14.4,<3"
+fastapi = ">=0.165.0,<0.166"
+onnxruntime = ">=1.32.0,<2"
+loguru = ">=0.7.3,<0.9"
 
 [feature.dev.dependencies]
 ruff = "*"
