@@ -12,13 +12,12 @@ mlflow-server = "mlflow server --backend-store-uri sqlite:///mlflow.db --default
 train = "python scripts/train.py"
 export-onnx = "python scripts/export_onnx.py"
 inference-onnx = "python scripts/inference_onnx.py"
+serve = "uvicorn main:app --host 127.0.0.1 --port 8000 --reload"
 
 [dependencies]
 python = "3.11.*"
 numpy = ">=2.4.6,<3"
 pandas = ">=3.0.6,<4"
-pydantic = ">=2.14.4,<3"
-fastapi = ">=0.165.0,<0.166"
 onnxruntime = ">=1.32.0,<2"
 loguru = ">=0.7.3,<0.9"
 
@@ -26,7 +25,6 @@ loguru = ">=0.7.3,<0.9"
 ruff = "*"
 ipykernel = "*"
 pre-commit = ">=4.6.2,<5"
-loguru = ">=0.7.3,<0.8"
 
 [feature.data.dependencies]
 dvc = ">=3.0.0"
@@ -41,7 +39,13 @@ skl2onnx = "*"
 onnx = "*"
 onnxruntime = "*"
 
+[feature.serving.dependencies]
+pydantic = ">=2.14.4,<3"
+fastapi = ">=0.165.0,<0.166"
+uvicorn = ">=0.55.0,<0.56"
+requests = ">=2.34.2,<3"
+
 [environments]
-default = ["dev", "data", "train", "prod"]
+default = ["dev", "data", "train", "prod", "serving"]
 ci-train = ["data", "train"]
-prod-serving = ["prod"]
+prod-serving = ["prod", "serving"]
