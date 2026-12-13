@@ -1,0 +1,17 @@
+.pixi/
+venv/
+.git/
+.gitignore
+.dvc/
+.dvcignore
+data/
+plots/
+scripts/
+mlflow.db
+mlflow_artifacts/
+params.yaml
+client_test.py
+README.md
+__pycache__/
+*.pyc
+.DS_Store
