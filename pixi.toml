@@ -13,6 +13,10 @@ train = "python scripts/train.py"
 export-onnx = "python scripts/export_onnx.py"
 inference-onnx = "python scripts/inference_onnx.py"
 serve = "uvicorn main:app --host 127.0.0.1 --port 8000 --reload"
+lint = "ruff check ."
+format-check = "ruff format --check ."
+test = "pytest -v --tb=short"
+
 
 [dependencies]
 python = "3.11.*"
@@ -45,7 +49,12 @@ fastapi = ">=0.165.0,<0.166"
 uvicorn = ">=0.55.0,<0.56"
 requests = ">=2.34.2,<3"
 
+[feature.test.dependencies]
+pytest = ">=8.0.0"
+httpx = ">=0.27.0"
+
 [environments]
-default = ["dev", "data", "train", "prod", "serving"]
+default = ["dev", "data", "train", "prod", "serving", "test"]
 ci-train = ["data", "train"]
+ci-test = ["prod", "serving", "test"]
 prod-serving = ["prod", "serving"]

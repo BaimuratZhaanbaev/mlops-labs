@@ -1,5 +1,5 @@
 # === ЭТАП 1: Сборщик (Builder) на базе официального образа Pixi ===
-FROM ghcr.io/prefix-dev/pixi:0.41.4-bookworm-slim AS builder
+FROM ghcr.io/prefix-dev/pixi:0.86.0-trixie-slim AS builder
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ RUN pixi shell-hook -e prod-serving -s bash > /shell-hook.sh \
     && echo 'exec "$@"' >> /shell-hook.sh
 
 # === ЭТАП 2: Финальный продакшен-образ (Production) ===
-FROM debian:bookworm-slim AS production
+FROM debian:trixie-slim AS production
 
 WORKDIR /app
 
