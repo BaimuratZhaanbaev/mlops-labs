@@ -18,51 +18,36 @@ def parse_args():
         "--model-uri",
         type=str,
         default="models:/pg_execution_time_predictor/1",
-        help="MLflow Model URI (например, models:/<model_name>/Staging или Version)"
+        help="MLflow Model URI (например, models:/<model_name>/Staging или Version)",
     )
     parser.add_argument(
         "--tracking-uri",
         type=str,
         default="http://127.0.0.1:5000",
-        help="Адрес MLflow Tracking Server"
+        help="Адрес MLflow Tracking Server",
     )
     parser.add_argument(
         "--output-path",
         type=str,
         default="pg_execution_model.onnx",
-        help="Путь для сохранения итогового ONNX-файла"
+        help="Путь для сохранения итогового ONNX-файла",
     )
-    parser.add_argument(
-        "--opset",
-        type=int,
-        default=15,
-        help="Целевая версия ONNX opset"
-    )
+    parser.add_argument("--opset", type=int, default=15, help="Целевая версия ONNX opset")
     return parser.parse_args()
 
 
-def verify_onnx_model(
-        onnx_path: str,
-        sample_input: np.ndarray,
-        sklearn_preds: np.ndarray
-        ):
+def verify_onnx_model(onnx_path: str, sample_input: np.ndarray, sklearn_preds: np.ndarray):
     """
     Выполняет верификацию: сравнивает предсказания исходной Scikit-learn модели и ONNX Runtime.
     """
 
     logger.info("Запуск верификации ONNX Runtime...")
 
-    session = ort.InferenceSession(
-        onnx_path,
-        providers=["CPUExecutionProvider"]
-        )
+    session = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
     input_name = session.get_inputs()[0].name
 
     # Инференс через ONNX Runtime
-    raw_preds = session.run(
-        None,
-        {input_name: sample_input}
-        )
+    raw_preds = session.run(None, {input_name: sample_input})
     onnx_preds = raw_preds[0].ravel()
 
     # Проверка на совпадение результатов с допустимой погрешностью
@@ -71,13 +56,12 @@ def verify_onnx_model(
         onnx_preds,
         rtol=1e-5,
         atol=1e-5,
-        err_msg="Ошибка верификации: Предсказания ONNX и Scikit-learn расходятся!"
+        err_msg="Ошибка верификации: Предсказания ONNX и Scikit-learn расходятся!",
     )
 
     logger.success(
-        "Верификация успешно пройдена! " \
-        "Предсказания ONNX Runtime идентичны оригинальной модели."
-        )
+        "Верификация успешно пройдена! Предсказания ONNX Runtime идентичны оригинальной модели."
+    )
 
 
 def main():
@@ -99,22 +83,16 @@ def main():
     logger.success("Модель успешно загружена из MLflow Model Registry.")
 
     # Определение размерности и типов входных данных (контракт модели)
-    # Используется FloatTensorType из skl2onnx для строгой типизации (где None обозначает динамический размер батча)
+    # Используется FloatTensorType из skl2onnx для строгой типизации
+    # (где None обозначает динамический размер батча)
     n_features = loaded_model.n_features_in_
-    initial_type = [(
-        'float_input',
-        FloatTensorType([None, n_features])
-        )]
+    initial_type = [("float_input", FloatTensorType([None, n_features]))]
     logger.info(f"Определен контракт входа: батч динамический (None), признаков: {n_features}")
 
     # Трансляция графа в ONNX
     logger.info(f"Компиляция графа в формат ONNX (opset={args.opset})...")
     try:
-        onnx_model = to_onnx(
-            loaded_model,
-            initial_types=initial_type,
-            target_opset=args.opset
-        )
+        onnx_model = to_onnx(loaded_model, initial_types=initial_type, target_opset=args.opset)
     except Exception as e:
         logger.error(f"Ошибка при конвертации модели в ONNX: {e}")
         raise e
@@ -133,11 +111,7 @@ def main():
     dummy_input = np.random.rand(5, n_features).astype(np.float32)
     sklearn_preds = loaded_model.predict(dummy_input)
 
-    verify_onnx_model(
-        args.output_path,
-        dummy_input,
-        sklearn_preds
-        )
+    verify_onnx_model(args.output_path, dummy_input, sklearn_preds)
 
     logger.success("Пайплайн экспорта в ONNX полностью завершен без ошибок!")
 

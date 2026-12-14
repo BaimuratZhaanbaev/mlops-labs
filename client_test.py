@@ -4,13 +4,13 @@
 и измеряет перцентили задержки (p50, p95, p99) при конкурентных запросах.
 """
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
+import requests
 from loguru import logger
 from pydantic import BaseModel, Field, ValidationError
-import requests
 
 
 class TestConfig(BaseModel):
@@ -68,10 +68,7 @@ def send_single_request(
             )
             return latency_ms
 
-        logger.error(
-            f"[#{request_id:02d}] HTTP {response.status_code} | "
-            f"Ответ: {response.text}"
-        )
+        logger.error(f"[#{request_id:02d}] HTTP {response.status_code} | Ответ: {response.text}")
         return None
 
     except requests.RequestException as exc:
@@ -95,9 +92,7 @@ def run_benchmark(config: TestConfig, payload: PgPlanPayload) -> None:
     with requests.Session() as session:
         with ThreadPoolExecutor(max_workers=config.concurrency) as executor:
             futures = [
-                executor.submit(
-                    send_single_request, session, config, payload, req_id
-                )
+                executor.submit(send_single_request, session, config, payload, req_id)
                 for req_id in range(1, config.total_requests + 1)
             ]
 

@@ -1,10 +1,11 @@
 [tool.ruff]
-line-length = 79
+line-length = 100
 target-version = "py311"
 exclude = [".pixi", ".git", "__pycache__"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

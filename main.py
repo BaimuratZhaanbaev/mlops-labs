@@ -122,10 +122,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[AppState, None]:
 
 app = FastAPI(
     title="PostgreSQL Query Execution Time Predictor",
-    description=(
-        "Прогноз фактического времени выполнения SQL-запросов "
-        "по плану EXPLAIN"
-    ),
+    description=("Прогноз фактического времени выполнения SQL-запросов по плану EXPLAIN"),
     version="1.0.0",
     lifespan=lifespan,
 )

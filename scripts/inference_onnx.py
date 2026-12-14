@@ -14,7 +14,7 @@ def parse_args():
         "--model-path",
         type=str,
         default="pg_execution_model.onnx",
-        help="Путь к скомпилированному ONNX файлу модели"
+        help="Путь к скомпилированному ONNX файлу модели",
     )
     return parser.parse_args()
 
@@ -46,19 +46,15 @@ def main():
 
     logger.info(
         f"Контракт модели [Вход] -> Имя: '{input_name}', Shape: {input_shape}, Type: {input_type}"
-        )
-    logger.info(
-        f"Контракт модели [Выход] -> Имя: '{output_name}', Shape: {output_meta.shape}"
-        )
+    )
+    logger.info(f"Контракт модели [Выход] -> Имя: '{output_name}', Shape: {output_meta.shape}")
 
     # Подготовка тестовых данных
     n_features = input_shape[1] if isinstance(input_shape[1], int) else 4
 
     # Создаем батч из 3 тестовых запросов
     dummy_input = np.random.rand(3, n_features).astype(np.float32)
-    logger.info(
-        f"Сформирован тестовый батч для предсказания. Размерность: {dummy_input.shape}"
-        )
+    logger.info(f"Сформирован тестовый батч для предсказания. Размерность: {dummy_input.shape}")
 
     # Запуск инференса
     logger.info("Выполнение инференса через ONNX Runtime...")
@@ -79,7 +75,7 @@ def main():
 
     logger.info("Результаты инференса (предсказания модели):")
     for i, pred in enumerate(predictions):
-        logger.info(f"  Объект #{i+1} -> Предсказанное значение: {pred}")
+        logger.info(f"  Объект #{i + 1} -> Предсказанное значение: {pred}")
 
 
 if __name__ == "__main__":
