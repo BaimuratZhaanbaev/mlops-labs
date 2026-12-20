@@ -29,7 +29,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: fastapi-onnx-container
-          image: ВАШ_ЛОГИН_DOCKERHUB/pg_predictor_service:ВАШ_ТЕГ_ХЭША
+          image: baimurat555/pg_predictor_service:b3ac82798623fcd0e6fd7e867249201e6b24376c
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

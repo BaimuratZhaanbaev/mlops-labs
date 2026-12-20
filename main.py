@@ -4,6 +4,7 @@
 предсказывающей фактическое время выполнения запроса по метрикам плана EXPLAIN.
 """
 
+import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,11 +12,32 @@ from typing import TypedDict
 
 import numpy as np
 import onnxruntime as ort
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from loguru import logger
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Histogram,
+    generate_latest,
+)
 from pydantic import BaseModel, Field
 
 MODEL_PATH = Path("pg_execution_model.onnx")
+MODEL_VERSION = "pg_execution_onnx_v1.0"
+
+# ---------- Метрики Prometheus ----------
+
+PREDICTIONS_COUNTER = Counter(
+    "predictions_total",
+    "Суммарное количество обработанных запросов на инференс",
+    labelnames=["query_category", "model_version"],
+)
+
+INFERENCE_LATENCY = Histogram(
+    "inference_duration_seconds",
+    "Время выполнения полного цикла инференса модели в секундах",
+    buckets=[0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, float("inf")],
+)
 
 
 # ---------- Контракты данных ----------
@@ -133,6 +155,19 @@ def get_onnx_session(request: Request) -> ort.InferenceSession:
     return request.state.onnx_session
 
 
+def classify_query_latency(predicted_time_ms: float) -> str:
+    """Классифицирует прогноз времени выполнения SQL-запроса по категориям.
+
+    Используется для формирования категориальной метки (Label) в Prometheus,
+    чтобы отслеживать распределение типов нагрузки на дашбордах Grafana.
+    """
+    if predicted_time_ms < 50.0:
+        return "fast"
+    if predicted_time_ms < 500.0:
+        return "medium"
+    return "slow"
+
+
 # ---------- Эндпоинт инференса ----------
 
 
@@ -146,6 +181,8 @@ def predict(
     Объявлена через стандартный def для автоматического выноса CPU-bound
     вычислений в фоновый пул потоков без блокировки Event Loop.
     """
+    start_time = time.perf_counter()
+
     # Упаковываем 8 признаков в двумерный тензор формы (1, 8) типа float32
     input_array = np.array(
         [
@@ -175,7 +212,26 @@ def predict(
             detail="Ошибка вычисления предсказания модели",
         ) from exc
 
+    # Фиксируем метрики Prometheus в оперативной памяти
+    duration = time.perf_counter() - start_time
+    query_category = classify_query_latency(predicted_time)
+
+    PREDICTIONS_COUNTER.labels(
+        query_category=query_category,
+        model_version=MODEL_VERSION,
+    ).inc()
+    INFERENCE_LATENCY.observe(duration)
+
     return PgPlanResponseData(
         predicted_time_ms=predicted_time,
-        model_status="pg_execution_onnx_v1.0",
+        model_status=MODEL_VERSION,
+    )
+
+
+@app.get("/metrics")
+def metrics() -> Response:
+    """Экспортирует накопленные метрики Prometheus в формате OpenMetrics."""
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST,
     )
