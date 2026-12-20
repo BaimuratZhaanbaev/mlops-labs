@@ -1,0 +1,42 @@
+name: E2E MLOps Pipeline
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Static Code Analysis (Ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder lint
+        run: echo "Starting lint stage"
+
+  test:
+    name: Automated Unit Tests (Pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder test
+        run: echo "Starting test stage"
+
+  build_image:
+    name: Build & Push Docker Image
+    needs: [lint, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder build
+        run: echo "Starting build stage"
