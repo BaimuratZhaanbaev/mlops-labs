@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pg-predictor-deployment
+  labels:
+    app: pg-predictor-service
+    version: v1
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5 # Храним последние 5 ревизий для быстрого kubectl rollout undo
+  selector:
+    matchLabels:
+      app: pg-predictor-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0 # Нулевой простой (Zero-downtime) при обновлении
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: pg-predictor-service
+    spec:
+      # Уровень безопасности на уровне Pod
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: fastapi-onnx-container
+          image: ВАШ_ЛОГИН_DOCKERHUB/pg_predictor_service:ВАШ_ТЕГ_ХЭША
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            # Ограничиваем потоки OpenMP для стабильной работы ONNX в контейнере
+            - name: OMP_NUM_THREADS
+              value: "1"
+          resources:
+            limits:
+              cpu: "1.0"
+              memory: "512Mi"
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+          # Уровень безопасности на уровне контейнера
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            httpGet:
+              path: /docs
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /docs
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
