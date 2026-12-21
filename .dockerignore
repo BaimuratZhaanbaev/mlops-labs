@@ -21,3 +21,5 @@ deployment.yaml
 service.yaml
 prometheus.yml
 locustfile.py
+drift_detector.py
+data_drift_report.html
