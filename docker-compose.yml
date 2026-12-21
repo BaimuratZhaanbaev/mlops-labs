@@ -1,0 +1,66 @@
+services:
+  pg-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pg_prod_service
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/app/.pixi/envs/prod-serving/bin/python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/metrics')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - monitor-network
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus_tsdb
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+    restart: unless-stopped
+    depends_on:
+      pg-api:
+        condition: service_healthy
+    networks:
+      - monitor-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana_ui
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    networks:
+      - monitor-network
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  monitor-network:
+    driver: bridge

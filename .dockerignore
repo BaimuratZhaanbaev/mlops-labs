@@ -19,3 +19,5 @@ tests/
 pyproject.toml
 deployment.yaml
 service.yaml
+prometheus.yml
+locustfile.py
